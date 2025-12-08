@@ -176,7 +176,6 @@ class AttackSystem:
                 continue
 
             for cand in candidates:
-                print(f'-------cand{cand}-------')
                 cand_text = current_text.replace(selected_span['text'], cand, 1)
                 # Query Local Model
                 inputs = self.local_scorer.tokenizer(cand_text, return_tensors='pt', truncation=True, max_length=512).to(self.device)
@@ -200,9 +199,9 @@ class AttackSystem:
             blackbox_label = blackbox(best_candidate,self.blackbox_model, self.blackbox_tokenizer)
             success = (blackbox_label != orig_blackbox_label)
             # 在 attack.py 的循环里
-            print(f"DEBUG: Span='{selected_span['text']}' -> Cand='{best_candidate}'")
+            # print(f"DEBUG: Span='{selected_span['text']}' -> Cand='{best_candidate}'")
             print(f"DEBUG: Local Prob Change: {orig_prob:.4f} -> {best_new_prob:.4f}")
-            print(f"DEBUG: Blackbox Label: {blackbox_label} (Orig: {orig_blackbox_label})")
+            # print(f"DEBUG: Blackbox Label: {blackbox_label} (Orig: {orig_blackbox_label})")
             # 7. 计算奖励
             reward, _ = self.reward_calc.calculate(
                 success, orig_prob, best_new_prob, original_text, best_candidate, step
