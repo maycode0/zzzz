@@ -42,12 +42,40 @@ class T5Generator:
                 max_length=10 # 填充的词通常不长
             )
             
-        # 3. 解码
+        # 3. 解码与过滤
         candidates = []
+        span_len = len(span.split())
+        
         for output in outputs:
-            decoded = self.tokenizer.decode(output, skip_special_tokens=True)
-            # T5 有时会生成乱码或空的，需要过滤
-            if decoded.strip() and decoded.strip() != span:
-                candidates.append(decoded.strip())
+            # 原始解码 (保留 special tokens 以便解析哨兵)
+            raw_decoded = self.tokenizer.decode(output, skip_special_tokens=False)
+            
+            # 清洗: T5 Infilling 输出通常是 <pad> <extra_id_0> content <extra_id_1> </s>
+            # 我们需要提取 <extra_id_0> 和 <extra_id_1> 之间的内容
+            decoded = raw_decoded.replace("<pad>", "").replace("</s>", "")
+            
+            # 提取第一个哨兵 token 后的内容
+            if "<extra_id_0>" in decoded:
+                parts = decoded.split("<extra_id_0>")
+                if len(parts) > 1:
+                    content = parts[1]
+                    # 如果有下一个哨兵，截断
+                    if "<extra_id_1>" in content:
+                        content = content.split("<extra_id_1>")[0]
+                    decoded = content.strip()
+            else:
+                # 如果没有哨兵，尝试直接用纯文本 (fallback)
+                decoded = self.tokenizer.decode(output, skip_special_tokens=True).strip()
+
+            # 过滤逻辑
+            if not decoded: continue
+            if decoded == span: continue
+            
+            # 长度过滤：生成的词数不能超过原 span 的 3 倍，且不能太长
+            decoded_len = len(decoded.split())
+            if decoded_len > span_len + 3 or decoded_len > 10:
+                continue
+                
+            candidates.append(decoded)
                 
         return list(set(candidates)) # 去重
