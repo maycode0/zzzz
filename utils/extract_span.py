@@ -44,16 +44,16 @@ class SpanSelector:
             try:
                 for sent in doc.sents:
                     for const in sent._.constituents:
-                        # 过滤逻辑：保留 NP, VP, ADJP，且长度适中
+                        # 'NP', 'VP', 'ADJP', 'ADVP','PP', 'SBAR'且长度适中
                         # const._.labels 是一个 tuple，例如 ('NP',)
-                        if const._.labels and any(label in {'NP', 'VP', 'ADJP', 'SBAR'} for label in const._.labels):
+                        if const._.labels and any(label in {'NP', 'VP', 'ADJP', 'ADVP','PP', 'SBAR'} for label in const._.labels):
                             if 2 <= len(const) <= 10: 
                                 spans.append(
                                     Span(
                                         text=const.text, 
                                         start=const.start_char, 
                                         end=const.end_char, 
-                                        type=const._.labels[0]
+                                        pos=const._.labels
                                         ).__dict__
                                 )
             except Exception as e:
@@ -62,7 +62,7 @@ class SpanSelector:
 
         # 策略 2: 滑动窗口跨度 (Heuristic Spans)
         # 如果句法跨度太少，或者策略要求混合，则补充随机跨度
-        if policy == 'heuristic' or (policy == 'hybrid' and len(spans) < 3):
+        if policy == 'heuristic' or (policy == 'hybrid' and len(spans) < 20):
             tokens = [t for t in doc]
             # 随机生成几个长度为 2-6 的跨度
             for _ in range(5):
@@ -72,14 +72,22 @@ class SpanSelector:
                     end_idx = start_idx + span_len
                     # 转换为字符索引
                     span_obj = doc[start_idx:end_idx]
-                    spans.append({
-                        'start': span_obj.start_char,
-                        'end': span_obj.end_char,
-                        'text': span_obj.text,
-                        'type': ('RANDOM', )[0]
-                    })
+                    spans.append(
+                            Span(
+                                text=span_obj.text, 
+                                start=span_obj.start_char, 
+                                end=span_obj.end_char, 
+                                pos=('RANDOM', )
+                            ).__dict__
+                    #     {
+                    #     'start': span_obj.start_char,
+                    #     'end': span_obj.end_char,
+                    #     'text': span_obj.text,
+                    #     'type': ('RANDOM', )[0]
+                    # }
+                    )
 
-        # 去重
+        # 去重逻辑就是使用 start 和 end 作为唯一键
         unique_spans = []
         seen = set()
         for s in spans:

@@ -2,3 +2,8 @@ datasets/
 models/
 saved_models/
 __pycache__/
+test_unit/
+logs/
+
+*.bat
+*.md

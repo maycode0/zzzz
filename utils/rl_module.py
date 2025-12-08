@@ -4,29 +4,48 @@ import torch.optim as optim
 import numpy as np
 
 class PolicyNetwork(nn.Module):
-    def __init__(self, input_dim=2, hidden_dim=16):
+    def __init__(self, input_dim=8, hidden_dim=32, num_heads=4):
         """
-        简单的策略网络，用于给每个跨度打分。
-        input_dim: 输入特征的维度。例如 [global_score, local_score] -> 2
+        Attention-based Policy Network
+        结合 Self-Attention 机制，实现上下文感知的跨度选择。
         """
         super(PolicyNetwork, self).__init__()
-        self.fc1 = nn.Linear(input_dim, hidden_dim)
+        
+        # 1. 特征映射: 将低维特征映射到高维隐空间
+        self.embedding = nn.Linear(input_dim, hidden_dim)
+        
+        # 2. Self-Attention: 捕捉跨度之间的依赖关系
+        self.attention = nn.MultiheadAttention(embed_dim=hidden_dim, num_heads=num_heads, batch_first=True)
+        self.layer_norm = nn.LayerNorm(hidden_dim)
+        
+        # 3. 决策层
+        self.fc1 = nn.Linear(hidden_dim, hidden_dim)
         self.relu = nn.ReLU()
-        self.fc2 = nn.Linear(hidden_dim, 1) # 输出一个标量分数
+        self.fc2 = nn.Linear(hidden_dim, 1) 
 
     def forward(self, x):
         # x shape: (batch_size, num_spans, input_dim)
-        # 如果输入没有 batch 维度，手动增加
         if x.dim() == 2:
             x = x.unsqueeze(0)
             
+        # Projection
+        x_emb = self.embedding(x)
+        
+        # Attention
+        attn_output, _ = self.attention(x_emb, x_emb, x_emb)
+        
+        # Residual + Norm (标准的 Transformer Block 操作)
+        x = self.layer_norm(x_emb + attn_output)
+        
+        # MLP
         x = self.fc1(x)
         x = self.relu(x)
-        weights = self.fc2(x) # shape: (batch_size, num_spans, 1)
-        return weights.squeeze(-1) # shape: (batch_size, num_spans)
+        weights = self.fc2(x) 
+        
+        return weights.squeeze(-1)
 
 class RLAgent:
-    def __init__(self, input_dim=2, hidden_dim=16, lr=0.01, device='cpu'):
+    def __init__(self, input_dim=8, hidden_dim=32, lr=0.001, device='cuda'):
         self.device = device
         self.policy = PolicyNetwork(input_dim, hidden_dim).to(device)
         self.optimizer = optim.Adam(self.policy.parameters(), lr=lr)

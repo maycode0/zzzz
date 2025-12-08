@@ -57,7 +57,7 @@ def view_probs0(probs0, labels,path="workspace/logs/probs0"):
     plt.grid(True, linestyle='--', alpha=0.6)
     plt.savefig(path+f"{time.strftime('%Y%m%d%H%M%S', time.localtime())}.png")
 
-def view_fine_tune_loss(fine_tune_loss,path="workspace/logs/fine_tune_loss"):
+def view_fine_tune_loss(fine_tune_loss,path="die/logs/fine_tune_loss"):
     plt.figure(figsize=(12, 6)) # 设置图表大小，使横坐标更清晰
     plt.plot(fine_tune_loss, c='blue', markersize=5, alpha=0.75, marker='.')
     plt.grid(True, linestyle='--', alpha=0.6)

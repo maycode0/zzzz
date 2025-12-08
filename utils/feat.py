@@ -5,7 +5,7 @@ class Feature:
     2标签
     3实体跨度
     '''
-    def __init__(self, text:str, label:int, spans:list=None, adv:str=None, shadow_label=-1, victim_label=-1):
+    def __init__(self, text:str, label:int, spans:list=[], adv:str=[], shadow_label=-1, victim_label=-1):
         self.text = text
         self.label = label
         self.spans= spans
@@ -19,15 +19,18 @@ class Span:
     1 属于哪个特征句子
     2 跨度的文本是什么
     3 跨度在原始文本的开始和结束位置
-    4 跨度句所属标签
+    4 跨度句所属词性
+    5. 跨度的长度
+    6. 是否被选中
     '''
-    def __init__(self, text:str, start:int, end:int, ids=-1,label=-1, type='null',selected=False):
+    def __init__(self, text:str, start:int, end:int, ids=-1,label=-1, pos='null',selected=False):
         self.ids = ids
         self.text = text
         self.start = start
         self.end = end
         self.label = label
-        self.type = type
+        self.pos = pos
+        self.len = end - start
         self.selected = selected
 '''
 [

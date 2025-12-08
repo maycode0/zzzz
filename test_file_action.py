@@ -1,7 +1,29 @@
-from common_utils.processing import load_dataset, dump2json, load_processed_dataset
-
-from utils.feat import Span
+from common_utils.processing_utils import load_dataset, dump2json, load_processed_dataset
+from utils.extract_span import SpanSelector
+# from utils.feat import Span
 from rich import print
+import time
+
+'''
+fp1 = 'datasets/imdb_1k.tsv'
+datas = load_dataset(fp1)
+spanSelector = SpanSelector()
+for feat in datas:
+    feat['spans'] = spanSelector.get_vulnerable_spans(feat['text'])
+# print(len(spans))
+# print(spans[50:60])
+
+dump2json(fp=f'die/datasets/imdb_1k_span{time.strftime("%Y%m%d%H%M%S", time.localtime())}.json',data=datas)
+'''
+
+data = load_processed_dataset('die/datasets/imdb_1k_span20251208122910.json')
+for ids, feat in enumerate(data):
+    label = feat['label']
+    for span in feat['spans']:
+        span['ids'] = ids
+        span['label'] = label
+dump2json(fp=f'die/datasets/imdb_1k_span{time.strftime("%Y%m%d%H%M%S", time.localtime())}.json',data=data)
+
 '''
 处理数据再写文件实例
 fp1 = 'workspace/datasets/test_imdb_1k.tsv'

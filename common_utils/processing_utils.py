@@ -18,7 +18,7 @@ def load_dataset(fp:str):
             if not line:
                 continue
             line = line.strip().split('\t')
-            lines.append(Feature(line[0],line[1]).__dict__)
+            lines.append(Feature(text=line[0],label=line[1]).__dict__)
         return lines
 
 
