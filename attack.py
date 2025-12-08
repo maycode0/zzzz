@@ -176,6 +176,7 @@ class AttackSystem:
                 continue
 
             for cand in candidates:
+                print(f'-------cand{cand}-------')
                 cand_text = current_text.replace(selected_span['text'], cand, 1)
                 # Query Local Model
                 inputs = self.local_scorer.tokenizer(cand_text, return_tensors='pt', truncation=True, max_length=512).to(self.device)
@@ -188,6 +189,7 @@ class AttackSystem:
                     best_prob_drop = prob_drop
                     best_candidate = cand_text
                     best_new_prob = new_prob
+
             
             if best_candidate is None:
                 self.rl_agent.store_reward(-1.0)
