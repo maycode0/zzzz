@@ -135,24 +135,57 @@ class LocalScorer:
             else:
                 print(f"将训练参数: {name}") # 确认一下只训练了头
         self.model.eval()
-    def get_importance(self, sentence, spans):
-        sents = [sentence.replace(span['text'], "[MASK]") for span in spans]
-        sents.append(sentence)
-        masked_inputs = self.tokenizer(sents, return_tensors="pt", max_length=512, padding=True, truncation=True).to(self.device)
+    def get_importance(self, sentence, spans, batch_size=64):
+        # 1. 首先计算原始句子的预测结果 (Target Class)
+        # 单独处理原始句子，避免和大量 Masked 句子一起且防止重复计算
+        inputs_orig = self.tokenizer(sentence, return_tensors="pt", max_length=512, truncation=True).to(self.device)
         with torch.no_grad():
-            outputs = self.model(**masked_inputs)
-            logits = outputs.logits
-            probs = torch.softmax(logits, dim=-1)
-            orig_probs = probs[-1]
-            target_class = torch.argmax(orig_probs).item()
-            masked_probs = probs[:-1]
-            importance_scores = orig_probs[target_class] - masked_probs[:, target_class]
-            min_score = importance_scores.min()
-            max_score = importance_scores.max()     
-            if max_score > min_score:
-                importance_scores = (importance_scores - min_score) / (max_score - min_score)
-            else:
-                importance_scores = torch.zeros_like(importance_scores)
+            outputs_orig = self.model(**inputs_orig)
+            probs_orig = torch.softmax(outputs_orig.logits, dim=-1)[0] # Shape: [num_labels]
+            target_class = torch.argmax(probs_orig).item()
+            orig_prob_score = probs_orig[target_class]
+
+        # 2. 分批处理 Masked Sentences，防止 OOM
+        importance_scores_list = []
+        
+        # 预先生成所有 Masked 文本
+        masked_sents_all = [sentence.replace(span['text'], "[MASK]") for span in spans]
+        
+        for i in range(0, len(masked_sents_all), batch_size):
+            batch_sents = masked_sents_all[i : i + batch_size]
+            
+            inputs_batch = self.tokenizer(
+                batch_sents, 
+                return_tensors="pt", 
+                max_length=512, 
+                padding=True, 
+                truncation=True
+            ).to(self.device)
+            
+            with torch.no_grad():
+                outputs_batch = self.model(**inputs_batch)
+                probs_batch = torch.softmax(outputs_batch.logits, dim=-1) # Shape: [batch, num_labels]
+                
+                # 获取 target_class 对应的概率
+                batch_scores = probs_batch[:, target_class]
+                importance_scores_list.append(batch_scores)
+        
+        if not importance_scores_list:
+            return np.array([])
+
+        # 拼接所有批次结果
+        masked_probs = torch.cat(importance_scores_list)
+        
+        # 3. 计算重要性分数: 原始概率 - Mask后概率
+        importance_scores = orig_prob_score - masked_probs
+        
+        # 归一化
+        min_score = importance_scores.min()
+        max_score = importance_scores.max()     
+        if max_score > min_score:
+            importance_scores = (importance_scores - min_score) / (max_score - min_score)
+        else:
+            importance_scores = torch.zeros_like(importance_scores)
 
         return importance_scores.cpu().numpy()
 

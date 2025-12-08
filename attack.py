@@ -61,7 +61,7 @@ class AttackSystem:
         
         # Generator
         self.generator = T5Generator(
-            model_name='models/t5-base', 
+            model_name=args.generator_model_path,
             device=self.device
             )
         
@@ -143,7 +143,7 @@ class AttackSystem:
             self.blackbox_model, 
             self.blackbox_tokenizer
             )
-        
+        success = None
         for step in range(self.max_steps):
             # 1. 提取跨度
             # spans = self.span_selector.get_vulnerable_spans(current_text)
@@ -247,21 +247,23 @@ from common_utils.processing_utils import load_processed_dataset
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--device", type=str, default="cuda" if torch.cuda.is_available() else "cpu")
+parser.add_argument("--data", type=str, default='datasets/imdb_1k_span.json')
 parser.add_argument("--global_model_path", type=str, default="distilroberta-base") # 使用默认
 parser.add_argument("--surrogate_model_path", type=str, default="textattack/bert-base-uncased-imdb")
 parser.add_argument("--blackbox_model_path", type=str, default="textattack/bert-base-uncased-SST-2")
+parser.add_argument("--generator_model_path", type=str, default="../models/generator_model_path")
 parser.add_argument("--max_steps", type=int, default=10)
 args = parser.parse_args()
 
 attacker = AttackSystem(args)
 # 黑盒
 # 数据
-data = load_processed_dataset('./die/datasets/imdb_1k_span.json')
+data = load_processed_dataset(args.data)
 # Test
 # sample_text = "The movie was absolutely terrible and I hated it."
 total = 0
 success = 0
-for sample in data[0:2]:
+for sample in data[0:10]:
     text = sample['text']
     label = sample['label']
 

@@ -36,7 +36,8 @@ class T5Generator:
                 input_ids, 
                 num_return_sequences=num_candidates,
                 do_sample=True, # 开启采样以获得多样性
-                top_k=50, 
+                top_k=100, 
+                temperature=1.2,
                 top_p=0.95,
                 max_length=10 # 填充的词通常不长
             )
