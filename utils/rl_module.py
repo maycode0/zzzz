@@ -4,7 +4,7 @@ import torch.optim as optim
 import numpy as np
 
 class PolicyNetwork(nn.Module):
-    def __init__(self, input_dim=8, hidden_dim=32, num_heads=4):
+    def __init__(self, input_dim=8, hidden_dim=64, num_heads=4):
         """
         Attention-based Policy Network
         结合 Self-Attention 机制，实现上下文感知的跨度选择。
@@ -45,7 +45,7 @@ class PolicyNetwork(nn.Module):
         return weights.squeeze(-1)
 
 class RLAgent:
-    def __init__(self, input_dim=8, hidden_dim=32, lr=0.001, device='cuda'):
+    def __init__(self, input_dim=8, hidden_dim=64, lr=0.002, device='cuda'):
         self.device = device
         self.policy = PolicyNetwork(input_dim, hidden_dim).to(device)
         self.optimizer = optim.Adam(self.policy.parameters(), lr=lr)

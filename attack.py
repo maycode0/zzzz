@@ -267,7 +267,7 @@ data = load_processed_dataset(args.data)
 # sample_text = "The movie was absolutely terrible and I hated it."
 total = 0
 success = 0
-for sample in data[0:10]:
+for sample in data[3:4]:
     text = sample['text']
     label = sample['label']
 

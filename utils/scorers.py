@@ -191,7 +191,7 @@ class LocalScorer:
 
 
 
-    def update(self, new_texts, new_labels, epochs=3, min_batch_size=32):
+    def update(self, new_texts, new_labels, epochs=5, min_batch_size=32):
         """
         每轮调用此函数进行微调
         :param min_batch_size: 每次微调时的最小数据量。
