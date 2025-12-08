@@ -1,5 +1,12 @@
 import torch
 from transformers import T5Tokenizer, T5ForConditionalGeneration
+import nltk
+try:
+    from nltk.corpus import wordnet
+    nltk.data.find('corpora/wordnet')
+except LookupError:
+    nltk.download('wordnet')
+    from nltk.corpus import wordnet
 
 class T5Generator:
     def __init__(self, model_name='models/t5-base', device='cuda'):
@@ -77,5 +84,22 @@ class T5Generator:
                 continue
                 
             candidates.append(decoded)
+        
+        # --- WordNet 增强 ---
+        # 如果 span 是单个词，尝试找反义词和同义词
+        if span_len == 1:
+            try:
+                for syn in wordnet.synsets(span):
+                    for lemma in syn.lemmas():
+                        name = lemma.name().replace('_', ' ')
+                        if name != span:
+                            candidates.append(name)
+                        if lemma.antonyms():
+                            for ant in lemma.antonyms():
+                                ant_name = ant.name().replace('_', ' ')
+                                if ant_name != span:
+                                    candidates.append(ant_name)
+            except Exception:
+                pass # WordNet 失败不影响主流程
                 
         return list(set(candidates)) # 去重
